@@ -13,10 +13,10 @@ function AllSetContent() {
   const modelParam = searchParams.get("model");
   const frequencyParam = searchParams.get("frequency");
   
-  const categories = categoriesParam ? categoriesParam.split(",").filter(Boolean) : ["web", "devops"];
+  const categories = categoriesParam ? categoriesParam.split(",").filter(Boolean) : [];
   const experienceLevels = experienceParam ? experienceParam.split(",").filter(Boolean) : [];
-  const models = modelParam ? modelParam.split(",").filter(Boolean) : ["Remote", "Hybrid"];
-  const frequency = frequencyParam ? [frequencyParam] : ["Morning"];
+  const models = modelParam ? modelParam.split(",").filter(Boolean) : [];
+  const frequency = frequencyParam ? [frequencyParam].filter(Boolean) : [];
   
   const tags = [...categories, ...experienceLevels, ...models, ...frequency];
   return (
@@ -35,9 +35,9 @@ function AllSetContent() {
 
         {/* Header */}
         <div className="flex flex-col gap-4 mt-2">
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">You're all set!</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">You&apos;re all set!</h1>
           <p className="text-gray-600 text-lg max-w-[448px]">
-            Your personalized job alerts are now active. We'll notify you as soon as matching roles are posted.
+            Your personalized job alerts are now active. We&apos;ll notify you as soon as matching roles are posted.
           </p>
         </div>
 
@@ -55,13 +55,23 @@ function AllSetContent() {
         {/* Secondary Confirmation Detail */}
         <div className="w-full bg-gray-50 rounded-xl border border-gray-100 p-6 flex flex-col gap-4 mt-2">
           <span className="font-mono text-xs font-semibold tracking-widest text-gray-700">MONITORING STACK</span>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {tags.map((tag, idx) => (
-              <span key={`${idx}-${tag}`} className="px-4 py-1.5 rounded-full bg-purple-100/50 border border-purple-200/50 text-purple-700 font-mono text-sm font-medium capitalize">
-                {tag}
-              </span>
-            ))}
-          </div>
+          {tags.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {tags.map((tag, idx) => (
+                <span key={`${idx}-${tag}`} className="px-4 py-1.5 rounded-full bg-purple-100/50 border border-purple-200/50 text-purple-700 font-mono text-sm font-medium capitalize">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">
+              Unable to show your saved choices because no preference details were found. You can review or update them on the{" "}
+              <Link href="/preferences" className="text-primary font-medium hover:underline">
+                Preferences
+              </Link>{" "}
+              page.
+            </p>
+          )}
         </div>
 
       </div>
