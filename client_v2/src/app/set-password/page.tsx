@@ -6,6 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/api";
 import { setTokens, setUserInfo } from "@/lib/auth";
+import { getApiErrorMessage } from "@/lib/utils";
 
 function SetPasswordContent() {
   const router = useRouter();
@@ -20,7 +21,11 @@ function SetPasswordContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!password || password !== confirmPassword) {
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    if (password !== confirmPassword) {
       toast.error("Passwords do not match");
       return;
     }
@@ -44,7 +49,7 @@ function SetPasswordContent() {
         toast.success("Account setup successful!");
         router.push("/preferences");
       } else {
-        toast.error(data.message || "Failed to set password");
+        toast.error(getApiErrorMessage(data, "Failed to set password"));
       }
     } catch (err) {
       toast.error("An error occurred. Please try again.");
@@ -91,8 +96,12 @@ function SetPasswordContent() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-foreground pr-10"
+                  placeholder="At least 8 characters"
+                  className={`w-full px-4 py-3 rounded-lg border focus:outline-none focus:ring-1 bg-white text-foreground pr-10 ${
+                    password && password.length < 8
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                      : "border-gray-300 focus:border-primary focus:ring-primary"
+                  }`}
                   required
                 />
                 <button
@@ -103,6 +112,9 @@ function SetPasswordContent() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              {password && password.length < 8 && (
+                <p className="text-red-500 text-xs mt-1">Password must be at least 8 characters.</p>
+              )}
             </div>
 
             <div className="flex flex-col gap-2">

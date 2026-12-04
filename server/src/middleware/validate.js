@@ -14,7 +14,15 @@ export const validate = (schema) => async (req, res, next) => {
         path: issue.path.join("."),
         message: issue.message,
       }));
-      return res.status(400).json({ status: 0, message: "Validation Error", errors });
+      const detailedMessage = errors
+        .map((err) => err.message)
+        .filter(Boolean)
+        .join(". ");
+      return res.status(400).json({
+        status: 0,
+        message: detailedMessage || "Validation Error",
+        errors,
+      });
     }
     return res
       .status(500)

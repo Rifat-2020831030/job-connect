@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Mail, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api";
 import { setTokens, setUserInfo } from "@/lib/auth";
+import { getApiErrorMessage } from "@/lib/utils";
 import { toast } from "sonner";
 
 function ForgotPasswordContent() {
@@ -105,7 +106,9 @@ function ForgotPasswordContent() {
         setStep("RESET");
         setTimeLeft(300);
       } else {
-        toast.error(data.message || "Failed to send reset code. Please try again.");
+        toast.error(
+          getApiErrorMessage(data, "Failed to send reset code. Please try again.")
+        );
       }
     } catch {
       toast.error("An unexpected error occurred. Please try again.");
@@ -129,7 +132,7 @@ function ForgotPasswordContent() {
         toast.success("New reset code sent to your email.");
         setTimeLeft(300);
       } else {
-        toast.error(data.message || "Failed to resend code.");
+        toast.error(getApiErrorMessage(data, "Failed to resend code."));
       }
     } catch {
       toast.error("An error occurred while resending the code.");
@@ -178,7 +181,7 @@ function ForgotPasswordContent() {
         toast.success("Password reset successfully! Welcome back.");
         router.push("/jobs");
       } else {
-        toast.error(data.message || "Invalid or expired reset code");
+        toast.error(getApiErrorMessage(data, "Invalid or expired reset code"));
       }
     } catch {
       toast.error("An unexpected error occurred. Please try again.");
