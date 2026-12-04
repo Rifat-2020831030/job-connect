@@ -5,8 +5,14 @@ import {
   setPasswordSchema,
   savePreferencesSchema,
   VALID_EXPERIENCE_LEVELS,
+  PREFERENCE_EXPERIENCE_LEVELS,
+  PREFERENCE_WORK_MODELS,
 } from "../src/utils/validators.js";
 import { DEFAULT_PREFERENCES } from "../src/controller/auth-controller/shared.js";
+import {
+  buildUserExperienceMigrationFilter,
+  migrateUserExperiencePreferences,
+} from "../scripts/migration/migrate-user-experience-preferences.js";
 
 process.env.JWT_SECRET =
   process.env.JWT_SECRET || "test_jwt_secret_32_characters_long_12345";
@@ -15,6 +21,9 @@ process.env.JWT_REFRESH_SECRET =
 
 let mockUser = null;
 let lastUserUpdate = null;
+let lastUserUpdateMany = null;
+let lastCountFilter = null;
+let mockCountResult = 0;
 let lastJobFindFilter = null;
 let lastUserFindFilter = null;
 
@@ -31,6 +40,14 @@ const mockUsersCollection = {
     lastUserUpdate = { filter, update };
     if (!mockUser) return { matchedCount: 0 };
     return { matchedCount: 1 };
+  },
+  countDocuments: async (filter) => {
+    lastCountFilter = filter;
+    return mockCountResult;
+  },
+  updateMany: async (filter, update) => {
+    lastUserUpdateMany = { filter, update };
+    return { modifiedCount: mockCountResult };
   },
   find: (filter) => {
     lastUserFindFilter = filter;
@@ -90,8 +107,8 @@ function createMockReqRes({ body = {}, params = {} } = {}) {
 }
 
 describe("Experience level schema & preferences validation", () => {
-  test("VALID_EXPERIENCE_LEVELS and DEFAULT_PREFERENCES include all 7 JOB_SCHEMA_CHANGES tiers", () => {
-    const expectedLevels = [
+  test("PREFERENCE_EXPERIENCE_LEVELS and DEFAULT_PREFERENCES include the 6 selectable tiers without 'Not Specified'", () => {
+    const expectedAllLevels = [
       "Junior",
       "Mid",
       "Senior",
@@ -100,11 +117,21 @@ describe("Experience level schema & preferences validation", () => {
       "Principal / Director",
       "Not Specified",
     ];
-    assert.deepEqual(VALID_EXPERIENCE_LEVELS, expectedLevels);
-    assert.deepEqual(DEFAULT_PREFERENCES.experienceLevels, expectedLevels);
+    const expectedPrefLevels = [
+      "Junior",
+      "Mid",
+      "Senior",
+      "Lead",
+      "Staff / Architect",
+      "Principal / Director",
+    ];
+    assert.deepEqual(VALID_EXPERIENCE_LEVELS, expectedAllLevels);
+    assert.deepEqual(PREFERENCE_EXPERIENCE_LEVELS, expectedPrefLevels);
+    assert.deepEqual(DEFAULT_PREFERENCES.experienceLevels, expectedPrefLevels);
+    assert.deepEqual(PREFERENCE_WORK_MODELS, ["Remote", "Onsite", "Hybrid"]);
   });
 
-  test("savePreferencesSchema accepts all updated 7-tier experience levels", () => {
+  test("savePreferencesSchema accepts all 6 selectable experience levels", () => {
     const valid = savePreferencesSchema.safeParse({
       params: { id: "507f1f77bcf86cd799439011" },
       body: {
@@ -117,7 +144,6 @@ describe("Experience level schema & preferences validation", () => {
           "Lead",
           "Staff / Architect",
           "Principal / Director",
-          "Not Specified",
         ],
         alertTiming: "Morning",
       },
@@ -125,7 +151,18 @@ describe("Experience level schema & preferences validation", () => {
     assert.strictEqual(valid.success, true);
   });
 
-  test("savePreferencesSchema rejects invalid experience levels", () => {
+  test("savePreferencesSchema rejects 'Not Specified' and invalid experience levels", () => {
+    const withNotSpecified = savePreferencesSchema.safeParse({
+      params: { id: "507f1f77bcf86cd799439011" },
+      body: {
+        categories: ["web"],
+        workModel: ["Remote"],
+        experienceLevels: ["Not Specified"],
+        alertTiming: "Morning",
+      },
+    });
+    assert.strictEqual(withNotSpecified.success, false);
+
     const invalid = savePreferencesSchema.safeParse({
       params: { id: "507f1f77bcf86cd799439011" },
       body: {
@@ -166,14 +203,14 @@ describe("Experience level schema & preferences validation", () => {
     assert.deepEqual(lastUserUpdate.update.$unset, { unsubscribe_at: "" });
   });
 
-  test("savePreferences controller returns 400 for invalid experienceLevels", async () => {
+  test("savePreferences controller returns 400 for 'Not Specified' or invalid experienceLevels", async () => {
     const userId = "507f1f77bcf86cd799439011";
     const { req, res } = createMockReqRes({
       params: { id: userId },
       body: {
         categories: ["web"],
         workModel: ["Remote"],
-        experienceLevels: ["Invalid Tier"],
+        experienceLevels: ["Not Specified"],
         alertTiming: "Morning",
       },
     });
@@ -266,19 +303,16 @@ describe("setPassword skipJobAlerts option", () => {
   });
 });
 
-describe("jobAlert filtering with experienceLevels and unsubscribe_at", () => {
+describe("jobAlert filtering with implicit 'Not Specified' matching", () => {
   test("getUsers excludes users with unsubscribe_at", async () => {
     const db = (await globalThis._mongoClientPromise).db();
     await getUsers(db, "Morning");
     assert.strictEqual(lastUserFindFilter.verified, true);
     assert.strictEqual(lastUserFindFilter["preferences.alertTiming"], "Morning");
-    assert.deepEqual(lastUserFindFilter.$or, [
-      { unsubscribe_at: null },
-      { unsubscribe_at: { $exists: false } },
-    ]);
+    assert.strictEqual(lastUserFindFilter.unsubscribe_at, null);
   });
 
-  test("getMatchingJobs filters by experience.level when experienceLevels are selected", async () => {
+  test("getMatchingJobs automatically includes 'Not Specified' for job_type and experience.level", async () => {
     const db = (await globalThis._mongoClientPromise).db();
     lastJobFindFilter = null;
 
@@ -290,8 +324,11 @@ describe("jobAlert filtering with experienceLevels and unsubscribe_at", () => {
       },
     });
 
+    assert.deepEqual(lastJobFindFilter.job_type, {
+      $in: ["Remote", "Not Specified"],
+    });
     assert.deepEqual(lastJobFindFilter["experience.level"], {
-      $in: ["Senior", "Lead"],
+      $in: ["Senior", "Lead", "Not Specified"],
     });
   });
 
@@ -307,5 +344,54 @@ describe("jobAlert filtering with experienceLevels and unsubscribe_at", () => {
     });
 
     assert.strictEqual(lastJobFindFilter["experience.level"], undefined);
+  });
+
+  test("getMatchingJobs returns empty array without querying DB when categories or workModel are empty", async () => {
+    const db = (await globalThis._mongoClientPromise).db();
+    lastJobFindFilter = null;
+
+    const jobs = await getMatchingJobs(db, {
+      preferences: {
+        categories: [],
+        workModel: ["Remote"],
+        experienceLevels: ["Junior"],
+      },
+    });
+
+    assert.deepEqual(jobs, []);
+    assert.strictEqual(lastJobFindFilter, null);
+  });
+});
+
+describe("migrateUserExperiencePreferences script", () => {
+  test("dry run counts matching active users without writing updates", async () => {
+    const db = (await globalThis._mongoClientPromise).db();
+    mockCountResult = 5;
+    lastCountFilter = null;
+    lastUserUpdateMany = null;
+
+    const result = await migrateUserExperiencePreferences(db, { dryRun: true });
+
+    assert.deepEqual(lastCountFilter, buildUserExperienceMigrationFilter());
+    assert.strictEqual(result.matchedCount, 5);
+    assert.strictEqual(result.modifiedCount, 0);
+    assert.strictEqual(lastUserUpdateMany, null);
+  });
+
+  test("applies all 6 preference experience levels to active users missing experienceLevels", async () => {
+    const db = (await globalThis._mongoClientPromise).db();
+    mockCountResult = 3;
+    lastUserUpdateMany = null;
+
+    const result = await migrateUserExperiencePreferences(db);
+
+    assert.strictEqual(result.matchedCount, 3);
+    assert.strictEqual(result.modifiedCount, 3);
+    assert.deepEqual(lastUserUpdateMany.filter, buildUserExperienceMigrationFilter());
+    assert.deepEqual(
+      lastUserUpdateMany.update.$set["preferences.experienceLevels"],
+      PREFERENCE_EXPERIENCE_LEVELS
+    );
+    assert.ok(lastUserUpdateMany.update.$set.updatedAt);
   });
 });
