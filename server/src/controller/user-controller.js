@@ -3,12 +3,10 @@ import { getDB } from "../db/database.js";
 import { logger } from "../utils/logger.js";
 import {
   VALID_CATEGORIES,
-  VALID_EXPERIENCE_LEVELS,
-  VALID_WORK_MODELS,
+  PREFERENCE_EXPERIENCE_LEVELS,
+  PREFERENCE_WORK_MODELS,
 } from "../utils/job-filter-values.js";
 import { VALID_ALERT_TIMINGS } from "../utils/validators.js";
-
-const PREFERENCE_WORK_MODELS = VALID_WORK_MODELS.filter((model) => model !== "Not Specified");
 
 // ─── GET /api/users/:id/preferences ─────────────────────────────────────────
 export const getPreferences = async (req, res) => {
@@ -55,7 +53,7 @@ export const savePreferences = async (req, res) => {
     if (invalidModels.length) {
       return res.status(400).json({ status: 0, message: `Invalid work models: ${invalidModels.join(", ")}` });
     }
-    const invalidExpLevels = experienceLevels.filter((level) => !VALID_EXPERIENCE_LEVELS.includes(level));
+    const invalidExpLevels = experienceLevels.filter((level) => !PREFERENCE_EXPERIENCE_LEVELS.includes(level));
     if (invalidExpLevels.length) {
       return res.status(400).json({ status: 0, message: `Invalid experience levels: ${invalidExpLevels.join(", ")}` });
     }

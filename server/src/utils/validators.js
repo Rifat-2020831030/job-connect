@@ -1,6 +1,18 @@
 import { z } from "zod";
-import { VALID_CATEGORIES, VALID_WORK_MODELS, VALID_EXPERIENCE_LEVELS } from "./job-filter-values.js";
-export { VALID_CATEGORIES, VALID_WORK_MODELS, VALID_EXPERIENCE_LEVELS } from "./job-filter-values.js";
+import {
+  VALID_CATEGORIES,
+  VALID_WORK_MODELS,
+  VALID_EXPERIENCE_LEVELS,
+  PREFERENCE_WORK_MODELS,
+  PREFERENCE_EXPERIENCE_LEVELS,
+} from "./job-filter-values.js";
+export {
+  VALID_CATEGORIES,
+  VALID_WORK_MODELS,
+  VALID_EXPERIENCE_LEVELS,
+  PREFERENCE_WORK_MODELS,
+  PREFERENCE_EXPERIENCE_LEVELS,
+} from "./job-filter-values.js";
 
 // ─── Shared enum values ───────────────────────────────────────────────────────
 
@@ -101,8 +113,8 @@ export const savePreferencesSchema = z.object({
   }),
   body: z.object({
     categories: z.array(z.enum(VALID_CATEGORIES)).optional().default([]),
-    workModel: z.array(z.enum(VALID_WORK_MODELS)).optional().default([]),
-    experienceLevels: z.array(z.enum(VALID_EXPERIENCE_LEVELS)).optional().default([]),
+    workModel: z.array(z.enum(PREFERENCE_WORK_MODELS)).optional().default([]),
+    experienceLevels: z.array(z.enum(PREFERENCE_EXPERIENCE_LEVELS)).optional().default([]),
     alertTiming: z.enum(VALID_ALERT_TIMINGS).optional().nullable(),
   }),
 });

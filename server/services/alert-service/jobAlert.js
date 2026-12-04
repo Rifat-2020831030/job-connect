@@ -2,24 +2,37 @@ import { getDB } from '../../src/db/database.js';
 import mailer from '../../src/services/mail-service.js';
 import { jobCardBuilder, createEmailTemplate } from './template.js';
 
+const NOT_SPECIFIED_VALUE = "Not Specified";
+
 export const getUsers = async (db, timeSet, testEmail = null) => {
     const filter = {
         verified: true,
         "preferences.alertTiming": timeSet,
-        $or: [
-            { unsubscribe_at: null }
-        ],
+        unsubscribe_at: null,
     };
     if (testEmail) filter.email = testEmail;
     return db.collection('users').find(filter).toArray();
 };
 
 export const getMatchingJobs = async (db, user) => {
+    const categories = Array.isArray(user.preferences?.categories)
+        ? user.preferences.categories
+        : [];
+    const workModels = Array.isArray(user.preferences?.workModel)
+        ? user.preferences.workModel
+        : [];
+    const experienceLevels = Array.isArray(user.preferences?.experienceLevels)
+        ? user.preferences.experienceLevels
+        : [];
+
+    if (categories.length === 0 || workModels.length === 0) {
+        return [];
+    }
+
     const lastMailTime = user.lastest_job_delivery
         ? new Date(user.lastest_job_delivery)
         : new Date(Date.now() - 24 * 60 * 60 * 1000);
     const currentDate = new Date();
-    const thirtyDaysAgo = new Date(currentDate.getTime() - 30 * 24 * 60 * 60 * 1000);
 
     const filter = {
         $expr: {
@@ -29,13 +42,14 @@ export const getMatchingJobs = async (db, user) => {
             ]
         },
         expires_at: { $gte: currentDate.toISOString() },
-        category: { $in: user.preferences?.categories || [] },
-        job_type: { $in: user.preferences?.workModel || [] },
-        // industry: { $regex: '^engineering$', $options: 'i' }
+        category: { $in: categories },
+        job_type: { $in: [...new Set([...workModels, NOT_SPECIFIED_VALUE])] },
     };
 
-    if (Array.isArray(user.preferences?.experienceLevels) && user.preferences.experienceLevels.length > 0) {
-        filter["experience.level"] = { $in: user.preferences.experienceLevels };
+    if (experienceLevels.length > 0) {
+        filter["experience.level"] = {
+            $in: [...new Set([...experienceLevels, NOT_SPECIFIED_VALUE])],
+        };
     }
 
     return db.collection('jobs')

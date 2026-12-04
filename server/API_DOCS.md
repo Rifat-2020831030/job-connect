@@ -146,8 +146,8 @@ Save or update the job preferences for the specified user.
   ```
   *(Note: All fields optional.*
   *Valid `categories`: `web`, `ai/ml`, `data science`, `devops`, `mobile`, `security`, `design`, `PM`, `other`.*
-  *Valid `workModel`: `Remote`, `Onsite`, `Hybrid`.*
-  *Valid `experienceLevels`: `Junior`, `Mid`, `Senior`, `Lead`, `Staff / Architect`, `Principal / Director`, `Not Specified`.*
+  *Valid `workModel`: `Remote`, `Onsite`, `Hybrid` (alerts automatically include `Not Specified` jobs).*
+  *Valid `experienceLevels`: `Junior`, `Mid`, `Senior`, `Lead`, `Staff / Architect`, `Principal / Director` (alerts automatically include `Not Specified` jobs).*
   *Valid `alertTiming`: `Morning`, `Evening`, `Night`)*
 
 ### `GET /api/users/:id/saved-jobs`
