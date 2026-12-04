@@ -24,6 +24,7 @@ const unsubscribeEmail = async (req, res) => {
           $set: { 
             "preferences.categories": null,
             "preferences.workModel": null,
+            "preferences.experienceLevels": null,
             "preferences.alertTiming": null,
             unsubscribe_at: getLocalTime() 
           } 

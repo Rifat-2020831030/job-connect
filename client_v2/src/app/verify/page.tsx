@@ -225,7 +225,7 @@ function VerificationContent() {
         <div className="w-full pt-8 border-t border-gray-100 flex items-center justify-center gap-2 text-gray-500 opacity-60">
           <span>🔒</span>
           <span className="font-mono text-xs font-semibold tracking-wide">
-            End-to-end encrypted authentication
+            Encrypted authentication
           </span>
         </div>
       </div>

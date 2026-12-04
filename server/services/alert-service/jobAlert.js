@@ -2,16 +2,19 @@ import { getDB } from '../../src/db/database.js';
 import mailer from '../../src/services/mail-service.js';
 import { jobCardBuilder, createEmailTemplate } from './template.js';
 
-const getUsers = async (db, timeSet, testEmail = null) => {
+export const getUsers = async (db, timeSet, testEmail = null) => {
     const filter = {
         verified: true,
-        "preferences.alertTiming": timeSet
+        "preferences.alertTiming": timeSet,
+        $or: [
+            { unsubscribe_at: null }
+        ],
     };
     if (testEmail) filter.email = testEmail;
     return db.collection('users').find(filter).toArray();
 };
 
-const getMatchingJobs = async (db, user) => {
+export const getMatchingJobs = async (db, user) => {
     const lastMailTime = user.lastest_job_delivery
         ? new Date(user.lastest_job_delivery)
         : new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -26,10 +29,14 @@ const getMatchingJobs = async (db, user) => {
             ]
         },
         expires_at: { $gte: currentDate.toISOString() },
-        category: { $in: user.preferences.categories },
-        job_type: { $in: user.preferences.workModel},
+        category: { $in: user.preferences?.categories || [] },
+        job_type: { $in: user.preferences?.workModel || [] },
         // industry: { $regex: '^engineering$', $options: 'i' }
     };
+
+    if (Array.isArray(user.preferences?.experienceLevels) && user.preferences.experienceLevels.length > 0) {
+        filter["experience.level"] = { $in: user.preferences.experienceLevels };
+    }
 
     return db.collection('jobs')
         .find(filter)

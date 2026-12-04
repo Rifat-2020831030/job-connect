@@ -56,6 +56,7 @@ export const setPasswordSchema = z.object({
   body: z.object({
     email: z.string().email("Invalid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
+    skipJobAlerts: z.boolean().optional().default(false),
   }),
 });
 
@@ -101,6 +102,7 @@ export const savePreferencesSchema = z.object({
   body: z.object({
     categories: z.array(z.enum(VALID_CATEGORIES)).optional().default([]),
     workModel: z.array(z.enum(VALID_WORK_MODELS)).optional().default([]),
+    experienceLevels: z.array(z.enum(VALID_EXPERIENCE_LEVELS)).optional().default([]),
     alertTiming: z.enum(VALID_ALERT_TIMINGS).optional().nullable(),
   }),
 });

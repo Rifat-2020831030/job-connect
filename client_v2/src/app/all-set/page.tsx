@@ -9,14 +9,16 @@ function AllSetContent() {
   
   // Read state passed from preferences
   const categoriesParam = searchParams.get("categories");
+  const experienceParam = searchParams.get("experience");
   const modelParam = searchParams.get("model");
   const frequencyParam = searchParams.get("frequency");
   
-  const categories = categoriesParam ? categoriesParam.split(",") : ["web", "devops"];
-  const models = modelParam ? modelParam.split(",") : ["Remote", "Hybrid"];
+  const categories = categoriesParam ? categoriesParam.split(",").filter(Boolean) : ["web", "devops"];
+  const experienceLevels = experienceParam ? experienceParam.split(",").filter(Boolean) : [];
+  const models = modelParam ? modelParam.split(",").filter(Boolean) : ["Remote", "Hybrid"];
   const frequency = frequencyParam ? [frequencyParam] : ["Morning"];
   
-  const tags = [...categories, ...models, ...frequency];
+  const tags = [...categories, ...experienceLevels, ...models, ...frequency];
   return (
     <div className="min-h-[85vh] flex items-center justify-center p-4">
       <div className="card w-full max-w-[576px] p-8 md:p-12 flex flex-col gap-8 items-center text-center shadow-lg shadow-black/5 relative overflow-hidden">
@@ -54,8 +56,8 @@ function AllSetContent() {
         <div className="w-full bg-gray-50 rounded-xl border border-gray-100 p-6 flex flex-col gap-4 mt-2">
           <span className="font-mono text-xs font-semibold tracking-widest text-gray-700">MONITORING STACK</span>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {tags.map((tag) => (
-              <span key={tag} className="px-4 py-1.5 rounded-full bg-purple-100/50 border border-purple-200/50 text-purple-700 font-mono text-sm font-medium capitalize">
+            {tags.map((tag, idx) => (
+              <span key={`${idx}-${tag}`} className="px-4 py-1.5 rounded-full bg-purple-100/50 border border-purple-200/50 text-purple-700 font-mono text-sm font-medium capitalize">
                 {tag}
               </span>
             ))}

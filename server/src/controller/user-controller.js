@@ -1,7 +1,11 @@
 import { ObjectId } from "mongodb";
 import { getDB } from "../db/database.js";
 import { logger } from "../utils/logger.js";
-import { VALID_CATEGORIES, VALID_WORK_MODELS } from "../utils/job-filter-values.js";
+import {
+  VALID_CATEGORIES,
+  VALID_EXPERIENCE_LEVELS,
+  VALID_WORK_MODELS,
+} from "../utils/job-filter-values.js";
 import { VALID_ALERT_TIMINGS } from "../utils/validators.js";
 
 const PREFERENCE_WORK_MODELS = VALID_WORK_MODELS.filter((model) => model !== "Not Specified");
@@ -36,7 +40,7 @@ export const savePreferences = async (req, res) => {
   try {
     const db = await getDB();
     const { id } = req.params;
-    const { categories = [], workModel = [], alertTiming } = req.body;
+    const { categories = [], workModel = [], experienceLevels = [], alertTiming } = req.body;
 
     if (!ObjectId.isValid(id)) {
       return res.status(400).json({ status: 0, message: "Invalid user ID" });
@@ -51,6 +55,10 @@ export const savePreferences = async (req, res) => {
     if (invalidModels.length) {
       return res.status(400).json({ status: 0, message: `Invalid work models: ${invalidModels.join(", ")}` });
     }
+    const invalidExpLevels = experienceLevels.filter((level) => !VALID_EXPERIENCE_LEVELS.includes(level));
+    if (invalidExpLevels.length) {
+      return res.status(400).json({ status: 0, message: `Invalid experience levels: ${invalidExpLevels.join(", ")}` });
+    }
     if (alertTiming && !VALID_ALERT_TIMINGS.includes(alertTiming)) {
       return res.status(400).json({ status: 0, message: `Invalid alertTiming. Must be one of: ${VALID_ALERT_TIMINGS.join(", ")}` });
     }
@@ -58,6 +66,7 @@ export const savePreferences = async (req, res) => {
     const preferences = {
       categories,
       workModel,
+      experienceLevels,
       alertTiming: alertTiming || "Morning",
     };
 

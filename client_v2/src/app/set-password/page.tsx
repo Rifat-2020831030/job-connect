@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, Suspense } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { Eye, EyeOff, Info } from "lucide-react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/api";
-import { setTokens, setUserInfo } from "@/lib/auth";
+import { setTokens, setUserInfo, setIsSubscribed } from "@/lib/auth";
 import { getApiErrorMessage } from "@/lib/utils";
 
 function SetPasswordContent() {
@@ -17,7 +17,32 @@ function SetPasswordContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [skipJobAlerts, setSkipJobAlerts] = useState(false);
+  const [showTooltip, setShowTooltip] = useState(false);
   const [loading, setLoading] = useState(false);
+  const tooltipContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        tooltipContainerRef.current &&
+        !tooltipContainerRef.current.contains(event.target as Node)
+      ) {
+        setShowTooltip(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowTooltip(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +61,7 @@ function SetPasswordContent() {
       const res = await fetch(`${API_BASE_URL}/auth/set-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, skipJobAlerts }),
       });
       const data = await res.json();
 
@@ -45,9 +70,10 @@ function SetPasswordContent() {
         const { accessToken, refreshToken, userId, email: userEmail } = data.data;
         setTokens(accessToken, refreshToken);
         setUserInfo({ userId, email: userEmail });
+        setIsSubscribed(!skipJobAlerts);
         
         toast.success("Account setup successful!");
-        router.push("/preferences");
+        router.push(skipJobAlerts ? "/jobs" : "/preferences");
       } else {
         toast.error(getApiErrorMessage(data, "Failed to set password"));
       }
@@ -147,7 +173,62 @@ function SetPasswordContent() {
 
           </div>
 
-          <div className="flex flex-col gap-4 w-full mt-4">
+          <div ref={tooltipContainerRef} className="relative flex items-center gap-2 pt-1">
+            <label
+              htmlFor="skip-job-alerts"
+              className="flex items-center gap-2.5 cursor-pointer select-none text-sm text-gray-600"
+            >
+              <div className="relative flex items-center justify-center shrink-0">
+                <input
+                  id="skip-job-alerts"
+                  type="checkbox"
+                  checked={skipJobAlerts}
+                  onChange={(e) => setSkipJobAlerts(e.target.checked)}
+                  className="peer appearance-none size-4 rounded border border-gray-300 checked:bg-primary checked:border-primary transition-colors cursor-pointer"
+                />
+                <svg
+                  className="absolute size-3 text-white opacity-0 peer-checked:opacity-100 pointer-events-none"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M11.6666 3.5L5.24992 9.91667L2.33325 7"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <span>Create account without subscribing to job alerts</span>
+            </label>
+
+            <div className="group relative inline-flex items-center shrink-0">
+              <button
+                type="button"
+                aria-label="About skipping job alerts"
+                aria-expanded={showTooltip}
+                onClick={() => setShowTooltip((prev) => !prev)}
+                className="peer text-gray-400 hover:text-primary focus-visible:text-primary focus:outline-none transition-colors cursor-pointer p-0.5 rounded"
+              >
+                <Info size={16} />
+              </button>
+              <div
+                role="tooltip"
+                className={`absolute bottom-full right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 mb-2 w-64 sm:w-72 p-3 bg-gray-900 text-white text-xs leading-relaxed rounded-lg shadow-xl transition-all z-20 pointer-events-none ${
+                  showTooltip
+                    ? "opacity-100 visible"
+                    : "opacity-0 invisible group-hover:opacity-100 group-hover:visible peer-focus-visible:opacity-100 peer-focus-visible:visible"
+                }`}
+              >
+                Check this box to create account without subscribing to job alerts. You can update job alerts anytime from the Preferences page of menu.
+                <div className="hidden sm:block absolute top-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-t-gray-900" />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 w-full mt-2">
             <button 
               type="submit" 
               disabled={loading || !password || password !== confirmPassword}

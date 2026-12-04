@@ -70,10 +70,11 @@ Set the initial password for a new user account.
   ```json
   {
     "email": "user@example.com",
-    "password": "securepassword123"
+    "password": "securepassword123",
+    "skipJobAlerts": false
   }
   ```
-  *(Note: `email` and `password` are required. Password must be at least 8 characters)*
+  *(Note: `email` and `password` are required. Password must be at least 8 characters. `skipJobAlerts` is optional and defaults to `false`; when `true`, the account is created without subscribing to job alerts)*
 
 ### `POST /api/auth/login`
 Authenticate a user and return access and refresh tokens.
@@ -139,12 +140,14 @@ Save or update the job preferences for the specified user.
   {
     "categories": ["web", "mobile"],
     "workModel": ["Remote", "Hybrid"],
+    "experienceLevels": ["Junior", "Mid"],
     "alertTiming": "Evening"
   }
   ```
   *(Note: All fields optional.*
   *Valid `categories`: `web`, `ai/ml`, `data science`, `devops`, `mobile`, `security`, `design`, `PM`, `other`.*
   *Valid `workModel`: `Remote`, `Onsite`, `Hybrid`.*
+  *Valid `experienceLevels`: `Junior`, `Mid`, `Senior`, `Lead`, `Staff / Architect`, `Principal / Director`, `Not Specified`.*
   *Valid `alertTiming`: `Morning`, `Evening`, `Night`)*
 
 ### `GET /api/users/:id/saved-jobs`

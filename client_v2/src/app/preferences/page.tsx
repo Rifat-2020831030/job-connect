@@ -11,12 +11,20 @@ import { logger } from "@/lib/logger";
 function AlertPreferencesContent() {
   const router = useRouter();
   const [categories, setCategories] = useState(["web", "devops"]);
+  const [experienceLevels, setExperienceLevels] = useState<string[]>(["Junior", "Mid"]);
   const [workModel, setWorkModel] = useState(["Remote", "Hybrid"]);
   const [frequency, setFrequency] = useState("Morning");
+  const [isUnsubscribed, setIsUnsubscribed] = useState(false);
 
   const toggleCategory = (cat: string) => {
     setCategories((prev) => 
       prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+    );
+  };
+
+  const toggleExperienceLevel = (level: string) => {
+    setExperienceLevels((prev) =>
+      prev.includes(level) ? prev.filter((l) => l !== level) : [...prev, level]
     );
   };
 
@@ -42,16 +50,18 @@ function AlertPreferencesContent() {
         const data = await res.json();
         if (res.ok && data.status === 1 && data.data) {
           const pref = data.data;
-          if (pref.categories) setCategories(pref.categories);
-          if (pref.workModel) setWorkModel(pref.workModel);
+          if (Array.isArray(pref.categories)) setCategories(pref.categories);
+          if (Array.isArray(pref.experienceLevels)) setExperienceLevels(pref.experienceLevels);
+          if (Array.isArray(pref.workModel)) setWorkModel(pref.workModel);
           if (pref.alertTiming) setFrequency(pref.alertTiming);
+          setIsUnsubscribed(pref.unsubscribe_at != null);
         }
       } catch (err) {
         logger.error({ err }, "Failed to load preferences");
       }
     };
     loadPreferences();
-  }, []);
+  }, [router]);
 
   const handleSave = async () => {
     const userInfo = getUserInfo();
@@ -66,6 +76,7 @@ function AlertPreferencesContent() {
         method: "POST",
         body: JSON.stringify({
           categories,
+          experienceLevels,
           workModel,
           alertTiming: frequency
         })
@@ -77,6 +88,7 @@ function AlertPreferencesContent() {
         setIsSubscribed(true);
         const params = new URLSearchParams();
         if (categories.length) params.set("categories", categories.join(","));
+        if (experienceLevels.length) params.set("experience", experienceLevels.join(","));
         if (workModel.length) params.set("model", workModel.join(","));
         if (frequency) params.set("frequency", frequency);
         router.push("/all-set?" + params.toString());
@@ -100,6 +112,16 @@ function AlertPreferencesContent() {
     { id: "mobile", label: "Mobile" },
     { id: "security", label: "Security" },
     { id: "other", label: "Other" }
+  ];
+
+  const ALL_EXPERIENCE_LEVELS = [
+    { id: "Junior", label: "Junior", hint: "0–2 yrs / Freshers" },
+    { id: "Mid", label: "Mid", hint: "2–5 yrs" },
+    { id: "Senior", label: "Senior", hint: "5–7 yrs" },
+    { id: "Lead", label: "Lead", hint: "7–9 yrs" },
+    { id: "Staff / Architect", label: "Staff / Architect", hint: "9–12 yrs" },
+    { id: "Principal / Director", label: "Principal / Director", hint: "12+ yrs / Head & VP" },
+    { id: "Not Specified", label: "Not Specified", hint: "Not listed" }
   ];
 
   return (
@@ -126,6 +148,12 @@ function AlertPreferencesContent() {
           
           <div className="flex flex-col gap-10 p-8 md:p-10">
             
+            {isUnsubscribed && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Job alerts are currently turned off for your account. Save your preferences below to subscribe and start receiving alerts.
+              </div>
+            )}
+
             {/* Section 1: Job Categories */}
             <div className="flex flex-col gap-6">
               <div className="flex items-center gap-3">
@@ -137,6 +165,7 @@ function AlertPreferencesContent() {
                 {ALL_CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
+                    type="button"
                     onClick={() => toggleCategory(cat.id)}
                     className={`px-4 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors border ${
                       categories.includes(cat.id) 
@@ -147,6 +176,58 @@ function AlertPreferencesContent() {
                     {cat.label}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Section 2: Experience Level */}
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span className="text-xl">🎯</span>
+                  <h2 className="text-xl font-bold text-foreground">Experience Level</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExperienceLevels(
+                      experienceLevels.length === ALL_EXPERIENCE_LEVELS.length
+                        ? []
+                        : ALL_EXPERIENCE_LEVELS.map((level) => level.id)
+                    )
+                  }
+                  className="text-xs font-mono font-semibold text-primary hover:underline underline-offset-4 cursor-pointer"
+                >
+                  {experienceLevels.length === ALL_EXPERIENCE_LEVELS.length
+                    ? "Clear all"
+                    : "Select all"}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                {ALL_EXPERIENCE_LEVELS.map((level) => {
+                  const isSelected = experienceLevels.includes(level.id);
+                  return (
+                    <button
+                      key={level.id}
+                      type="button"
+                      onClick={() => toggleExperienceLevel(level.id)}
+                      className={`px-4 py-2 rounded-full text-sm font-medium cursor-pointer transition-colors border inline-flex items-center gap-1.5 ${
+                        isSelected
+                          ? "bg-primary/10 border-primary text-primary"
+                          : "bg-white border-gray-300 text-gray-600 hover:border-gray-400"
+                      }`}
+                    >
+                      <span>{level.label}</span>
+                      <span
+                        className={`text-xs ${
+                          isSelected ? "text-primary/80" : "text-gray-400"
+                        }`}
+                      >
+                        ({level.hint})
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -236,8 +317,8 @@ function AlertPreferencesContent() {
           {/* Action Footer */}
           <div className="bg-gray-50 border-t border-gray-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3 text-gray-500 font-mono text-[11px] uppercase tracking-wide">
-              <span>🔒</span>
-              <span>Preferences Encrypted & Synced to Profile</span>
+              <span>✏️</span>
+              <span>You can edit preferences or unsubscribe anytime from your profile</span>
             </div>
             
             <div className="flex items-center gap-3 w-full sm:w-auto">
