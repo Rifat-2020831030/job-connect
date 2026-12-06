@@ -4,12 +4,12 @@ import { MongoClient } from "mongodb";
 
 dns.setServers(["1.1.1.1", "1.0.0.1"]);
 
-const DB_URI = process.env.DB_URI;
+const DB_URI = process.env.db_uri;
 const DB_NAME = process.env.MONGO_DATABASE;
 
 async function updateSiteStats() {
   if (!DB_URI) {
-    console.error("DB_URI is not set in environment variables.");
+    console.error("db_uri is not set in environment variables.");
     process.exit(1);
   }
 
@@ -36,11 +36,20 @@ async function updateSiteStats() {
     const uniqueLocations = uniqueLocationsArray.length;
 
     // 5. New roles added in the last 7 days
-    const sevenDaysAgo = new Date(
-      Date.now() - 7 * 24 * 60 * 60 * 1000
-    ).toISOString();
     const newRolesAdded = await db.collection("jobs").countDocuments({
-      first_seen: { $gte: sevenDaysAgo },
+      $expr: {
+        $gte: [
+          {
+            $convert: {
+              input: "$first_seen",
+              to: "date",
+              onError: new Date(0),
+              onNull: new Date(0),
+            },
+          },
+          { $dateSubtract: { startDate: "$$NOW", unit: "day", amount: 7 } },
+        ],
+      },
     });
 
     const stats = {

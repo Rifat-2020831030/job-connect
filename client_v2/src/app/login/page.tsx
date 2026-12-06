@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { User, Eye, EyeOff } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api";
 import { setTokens, setUserInfo } from "@/lib/auth";
+import { getApiErrorMessage } from "@/lib/utils";
 import { toast } from "sonner";
 
 export default function LoginPage() {
@@ -39,7 +40,7 @@ export default function LoginPage() {
         
         router.push("/jobs");
       } else {
-        toast.error(data.message || "Invalid email or password");
+        toast.error(getApiErrorMessage(data, "Invalid email or password"));
       }
     } catch {
       toast.error("Invalid email or password");

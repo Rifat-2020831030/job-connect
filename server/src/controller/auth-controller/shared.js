@@ -1,5 +1,10 @@
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
+import {
+  VALID_CATEGORIES,
+  PREFERENCE_WORK_MODELS,
+  PREFERENCE_EXPERIENCE_LEVELS,
+} from "../../utils/job-filter-values.js";
 
 export const generateOtp = () => crypto.randomInt(100000, 999999).toString();
 
@@ -7,18 +12,9 @@ export const generateOtp = () => crypto.randomInt(100000, 999999).toString();
 export const otpExpiresAt = () => Date.now() + 5 * 60 * 1000;
 
 export const DEFAULT_PREFERENCES = {
-  categories: [
-    "web",
-    "ai/ml",
-    "data science",
-    "devops",
-    "mobile",
-    "security",
-    "design",
-    "PM",
-    "other",
-  ],
-  workModel: ["Remote", "Onsite", "Hybrid"],
+  categories: [...VALID_CATEGORIES],
+  workModel: [...PREFERENCE_WORK_MODELS],
+  experienceLevels: [...PREFERENCE_EXPERIENCE_LEVELS],
   alertTiming: "Night",
 };
 

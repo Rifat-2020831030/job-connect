@@ -1,5 +1,28 @@
 import { Experience, Salary } from "@/types/job";
 
+export interface ApiErrorResponse {
+  message?: string;
+  errors?: Array<{ message?: string }>;
+}
+
+export function getApiErrorMessage(
+  data: ApiErrorResponse | null | undefined,
+  fallback: string
+): string {
+  const detailedMessages = Array.isArray(data?.errors)
+    ? data.errors
+        .map((err) => err?.message?.trim())
+        .filter((msg): msg is string => Boolean(msg))
+    : [];
+  if (detailedMessages.length > 0) {
+    return detailedMessages.join(". ");
+  }
+  if (data?.message && data.message !== "Validation Error") {
+    return data.message;
+  }
+  return fallback;
+}
+
 export type SalaryInput = Salary | string | number | null | undefined;
 export type ExperienceInput = Experience;
 
