@@ -5,7 +5,7 @@ import { MongoClient } from "mongodb";
 dns.setServers(["1.1.1.1", "1.0.0.1"]);
 
 const DB_URI = process.env.db_uri;
-const DB_NAME = process.env.MONGO_DATABASE || "job-collection";
+const DB_NAME = process.env.MONGO_DATABASE;
 
 async function updateSiteStats() {
   if (!DB_URI) {
